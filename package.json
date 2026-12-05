@@ -1,0 +1,31 @@
+{
+  "name": "msis207-week5-ex2",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "vite",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "build": "vite build",
+    "test": "node --env-file-if-exists=.env --test",
+    "test:browser": "node --env-file-if-exists=.env scripts/check-browser.js"
+  },
+  "dependencies": {
+    "@firebase/app": "0.16.2",
+    "@firebase/auth": "1.13.6",
+    "express": "^5.1.0",
+    "firebase-admin": "^13.0.0",
+    "mongoose": "^8.24.12",
+    "pusher": "^5.2.0",
+    "pusher-js": "^8.4.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2",
+    "vite": "^7.3.8"
+  }
+}
