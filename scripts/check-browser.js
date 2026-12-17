@@ -87,42 +87,61 @@ try {
     assert.equal(response.status, 201);
     return response.json();
   };
-  await externalPost('nasa', 'Tin cũ của NASA');
+  await externalPost('community-appeal', 'Tin cũ của Community Appeal Hub');
   await page.goto(base);
   await page.getByRole('button', {name:'Đăng nhập với Google'}).click();
-  await page.getByText('Tin cũ của NASA', {exact:true}).waitFor();
+  await page.getByText('Tin cũ của Community Appeal Hub', {exact:true}).waitFor();
   assert.equal(sockets.size, 1);
   const before = connections;
   const textbox = page.getByRole('textbox', { name: 'Tin nhắn' });
-  for (let index = 1; index <= 20; index++) {
-    const text = 'Tin nhắn ' + index + ' / 20';
+  for (let index = 1; index <= 24; index++) {
+    const text = 'Tin nhắn ' + index + ' / 24';
     await textbox.fill(text);
     await textbox.press('Enter');
     await page.getByText(text, {exact:true}).waitFor();
   }
-  const pushed = await externalPost('nasa', 'Tin nhận qua WebSocket');
+  const pushed = await externalPost('community-appeal', 'Tin nhận qua WebSocket');
   await page.getByText('Tin nhận qua WebSocket', {exact:true}).waitFor();
   assert.ok(events.includes(pushed._id));
   assert.equal(connections, before);
   assert.equal(sockets.size, 1);
-  assert.equal(await page.getByRole('log').locator('li').count(), 22);
+  assert.equal(await page.getByRole('log').locator('li').count(), 26);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 
-  await page.getByRole('button', { name: 'Esports Tribunal' }).click();
-  await page.getByRole('heading', {name:'Esports Tribunal'}).waitFor();
+  const drawer = page.getByRole('button', { name: 'Phòng', exact: true });
+  assert.equal(await drawer.getAttribute('aria-expanded'), 'false');
+  await page.setViewportSize({ width: 600, height: 844 });
+  await drawer.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Hẹn Hò Nhưng Không Yêu' }).waitFor();
+  await page.setViewportSize({ width: 599, height: 844 });
+  await drawer.waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await drawer.click();
+  assert.equal(await drawer.getAttribute('aria-expanded'), 'true');
+  const bounds = await drawer.boundingBox();
+  assert.ok(bounds.width >= 44 && bounds.height >= 44);
+  await page.keyboard.press('Escape');
+  assert.equal(await drawer.getAttribute('aria-expanded'), 'false');
+  await drawer.click();
+  await page.getByRole('log').evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  if (process.env.HW_SCREENSHOT) await page.screenshot({ path: process.env.HW_SCREENSHOT });
+  await page.getByRole('button', { name: 'Hẹn Hò Nhưng Không Yêu' }).click();
+  assert.equal(await drawer.getAttribute('aria-expanded'), 'false');
+  await page.getByRole('heading', {name:'Hẹn Hò Nhưng Không Yêu'}).waitFor();
   await page.getByText('Trực tuyến', {exact:true}).waitFor();
-  await externalPost('nasa', 'Tin phòng cũ');
-  await externalPost('esports-tribunal', 'Tin phòng mới');
+  await externalPost('community-appeal', 'Tin phòng cũ');
+  await externalPost('hen-ho', 'Tin phòng mới');
   await page.getByText('Tin phòng mới', {exact:true}).waitFor();
   assert.equal(await page.getByText('Tin phòng cũ', {exact:true}).count(), 0);
 
+  await drawer.click();
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await page.getByRole('button', {name:'Đăng nhập với Google'}).waitFor();
   for (let i = 0; i < 30 && sockets.size; i++) await new Promise(resolve => setTimeout(resolve, 25));
   assert.equal(sockets.size, 0);
   assert.equal(highWater, 1);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ messagesSent: 20, extraConnectionsDuringMessages: 0, maxActiveSockets: highWater, subscriptions, connections, socketsAfterLogout: 0, errors }, null, 2));
+  console.log(JSON.stringify({ messagesSent: 24, extraConnectionsDuringMessages: 0, maxActiveSockets: highWater, subscriptions, connections, socketsAfterLogout: 0, errors }, null, 2));
 } finally {
   await browser?.close();
   await dev?.close();

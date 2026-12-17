@@ -1,7 +1,9 @@
 # Implementation audit
 
-- Reading history before a channel subscribes can miss new messages. The client waits for subscription success, fetches recent history and merges it with received messages by ID.
-- Adding the message callback to the connection effect would cause updates to reconnect the socket. Effect Events expose current callbacks without making them dependencies.
-- A MongoDB standalone instance cannot serve change streams. The backend checks replica-set or sharded topology during startup.
-- An asynchronous event handler alone does not retry a failed publish. The stream advances its in-memory checkpoint after publication and retries from that checkpoint on failure.
-- The Pusher SDK defers sending its unsubscribe frame. Calling unsubscribe immediately before disconnect produced a closed-socket error in the Chrome test. Cleanup now detaches callbacks, disconnects the socket, and then removes the channel from the client.
+| Risk encountered | Adjustment and verification |
+| --- | --- |
+| Reusing Ex 2 as-is retained three unrelated rooms. | Replaced the room enum, filtered inserts at the MongoDB change-stream query, and checked both allowed rooms and unknown channels. |
+| A viewport media query does not satisfy the drawer contract. | Switched to a container query. Browser checks exercise the boundary at 599 and 600 CSS px and validate target size. |
+| A Git checkout and build do not establish a live deployment. | Added a Render Blueprint and separated the local evidence from the public URL that needs real credentials. |
+| Automated accessibility audits cover only testable rules. | Ran Lighthouse Accessibility on a signed-in fixture and checked keyboard drawer behavior with the browser suite. |
+| Chromium rounded 599.99 px to the boundary in the first browser test. | Used the explicit container range `width < 600px`, then reran at 599 and 600 px. |

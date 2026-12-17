@@ -1,6 +1,5 @@
 # Task decomposition
 
-1. Normalize the Forum model and protect the Express API with Firebase Admin.
-2. Subscribe to MongoDB inserts and publish to the matching private Pusher channel.
-3. Implement modular Firebase sign-in and room-scoped WebSocket subscriptions.
-4. Verify token rejection, room isolation, stream retries and the connection lifecycle.
+1. Restrict the realtime stack to the two assigned rooms and Firebase bearer tokens.
+2. Build and check the container-query room drawer.
+3. Verify room isolation, socket lifecycle, accessibility and production configuration.

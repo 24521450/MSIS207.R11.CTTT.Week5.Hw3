@@ -1,42 +1,33 @@
-# Lab 5 Exercise 2 · Realtime chat
+# Lab 5 HW3 · Multi-room realtime chat
 
-This exercise upgrades the three rooms from Lab 4 Forum Ex3. The React client receives room messages through Pusher Channels and uses Firebase's modular Google sign-in. Express 5 verifies Firebase ID tokens. A Mongoose 8 change stream publishes MongoDB inserts to each room's private channel.
+Two private rooms: Community Appeal Hub and Hẹn Hò Nhưng Không Yêu.
 
-## Setup
+## Run locally
 
-1. Use Node.js 24 and a MongoDB replica set or sharded cluster. An Atlas deployment or a local single-node replica set works.
-2. In Firebase Authentication, enable Google sign-in and authorize the frontend hostname. Copy the web app's API key, auth domain, and project ID into the matching `VITE_FIREBASE_*` entries. Set `FIREBASE_PROJECT_ID` to the same project on the server.
-3. Make Firebase Admin Application Default Credentials available to the server. For local development, `GOOGLE_APPLICATION_CREDENTIALS` can point to a service-account file outside the repository.
-4. Set the Pusher app ID, key, secret, and cluster. Copy the public key and cluster to the corresponding `VITE_PUSHER_*` entries. The app ID and secret are used only by the server.
+Use Node.js 24, a MongoDB replica set, Firebase Google OAuth and a Pusher Channels application. Copy `.env.example` to `.env`. Authorize the browser hostname in Firebase, and configure the Firebase Admin credential outside the repository.
 
 ```powershell
 npm ci
-Copy-Item .env.example .env
-# Fill in .env, then run:
 npm run build
 npm start
 ```
 
-Open [http://127.0.0.1:3001](http://127.0.0.1:3001) or the authorized hostname. During frontend development, run `npm start` and `npm run dev` in separate terminals. Vite reads settings from the project-level `.env` and proxies `/api` to Express.
+The API serves the compiled frontend on the same origin. For development start `npm run dev` while the API is running.
 
-The default local database is `week5_chat`. Historical Forum data uses the earlier schema and lacks verified Firebase sender IDs. This exercise uses the new schema in its own database.
+## Production configuration
 
-## Message flow
+`render.yaml` provides the Node service build, start command, expected environment keys and `/api/health` check. Supply MongoDB Atlas, Firebase and Pusher settings through the hosting environment. Add the Admin credential as the secret file `firebase-service-account.json`, then authorize the deployed hostname in Firebase. The production URL requires a configured hosting account and real service credentials.
 
-- `GET /api/rooms/:roomId/messages` returns up to 100 recent messages.
-- `POST /api/rooms/:roomId/messages` accepts `{ "text": "..." }`. The server derives sender and role from the authenticated token and returns the persisted record.
-- `POST /api/pusher/auth` signs subscriptions to the three known private room channels for signed-in users. All signed-in users may join these three rooms.
-- The change stream observes inserts and emits `chat-message` with the persisted `_id`. A failed publish is retried from the last acknowledged change within the server session. Opening or reconnecting a room also reloads recent history, and messages are merged by `_id`.
-- Room changes and logout remove listeners, unsubscribe and disconnect. The Pusher effect depends only on `roomId`. Connection state and messages can update independently of that effect.
+[Render Blueprint and secret file documentation](https://render.com/docs/configure-environment-variables)
 
-## Checks
+## Code Contract · Part 2, slide 32
 
-`npm test` requires a MongoDB replica set. It uses a temporary database and exercises token rejection, room authorization, sender normalization, room isolation, insert-only publication and recovery from a simulated publisher failure.
+| Requirement | Implementation |
+| --- | --- |
+| Dual rooms and isolation | Fixed room IDs, scoped MongoDB change stream and signed Pusher private channel authorization. |
+| Realtime lifecycle | Effect keyed to room ID. Room changes and sign-out remove handlers and disconnect. History refreshes after subscribe/reconnect and deduplicates by ID. |
+| Auth guard | Firebase Admin verifies incoming bearer tokens. Missing or invalid tokens get HTTP 401. Unknown rooms return 404 and out-of-scope channels return 403. |
+| Adaptive drawer | Container query switches the drawer at 600 CSS px. Drawer button exposes `aria-expanded` and supports Escape. Main controls have a 44 CSS px minimum target. |
+| Verification | `npm test` tests auth, scope and Change Streams. `npm run test:browser` exercises the 599/600 px boundary and checks 24 messages with one active socket. |
 
-Run `npm run test:browser` with the same replica set and Google Chrome installed. It drives the real React and Pusher JS client in Chrome with local Firebase and Pusher transport fixtures, then checks 20 sends, a broadcast received from another request, room changes, and logout. The test uses a real MongoDB change stream. In the verified run, the maximum active Pusher sockets was 1, sending 20 messages opened 0 additional sockets, and logout left 0 sockets.
-
-For a cloud smoke test, sign into two browser windows with the same app configuration and enter the same room. Send at least 20 messages and check that each window has one active Pusher WebSocket. Switch rooms and verify that the prior socket closes. Log out and verify that the remaining socket closes. A request to a message endpoint without a bearer token should return HTTP 401.
-
-References: [Firebase ID-token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens), [Pusher private channels](https://pusher.com/docs/channels/using_channels/private-channels/), [MongoDB Change Streams](https://www.mongodb.com/docs/manual/changestreams/).
-
-The production audit reported no high or critical findings and eight moderate findings through Firebase Admin's optional Google Cloud Firestore and Storage dependency paths. This application uses Firebase Auth and MongoDB.
+Lighthouse Accessibility scored 100/100 on a local responsive signed-in fixture. The browser and API suites use a real MongoDB replica set with Firebase and Pusher service fixtures. The deployment configuration is included. Live cloud traffic and a public URL require production credentials.
