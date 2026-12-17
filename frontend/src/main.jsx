@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { rooms } from '../../shared/rooms.js';
 import { auth, login, logout, observeAuth } from './firebase.js';
@@ -11,6 +11,8 @@ function App() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [room, setRoom] = useState(rooms[0]);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerToggle = useRef(null);
 
   useEffect(() => {
     if (!auth) return;
@@ -33,13 +35,18 @@ function App() {
   }
 
   return (
-    <main className="layout">
-      <aside className="sidebar">
-        <h1>Phòng chat</h1>
-        {user && <>
+    <main className="chat-shell"><div className="layout">
+      <aside className="sidebar" onKeyDown={(event) => { if (event.key === 'Escape') { setDrawerOpen(false); drawerToggle.current?.focus(); } }}>
+                <div className="sidebar-heading">
+          <h1>Phòng chat</h1>
+          {user && <button type="button" ref={drawerToggle} className="drawer-toggle secondary"
+            aria-controls="room-drawer" aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen(!drawerOpen)}>Phòng</button>}
+        </div>
+        {user && <div className="drawer" id="room-drawer" data-open={drawerOpen}>
           <nav aria-label="Danh sách phòng">
             {rooms.map((item) => (
-              <button type="button" key={item.id} aria-pressed={item.id === room.id} onClick={() => setRoom(item)}>
+              <button type="button" key={item.id} aria-pressed={item.id === room.id} onClick={() => { setRoom(item); setDrawerOpen(false); if (drawerToggle.current?.offsetParent) drawerToggle.current?.focus(); }}>
                 <span aria-hidden="true">#</span> {item.name}
               </button>
             ))}
@@ -49,7 +56,7 @@ function App() {
             <button type="button" className="secondary" disabled={pending} onClick={() => authenticate(logout)}>Đăng xuất</button>
           </footer>
           {error && <p role="alert">{error}</p>}
-        </>}
+        </div>}
       </aside>
       {user ? <Room key={user.uid + ':' + room.id} room={room} user={user} /> : (
         <section className="welcome" aria-labelledby="welcome-title">
@@ -64,7 +71,7 @@ function App() {
           {error && <p role="alert">{error}</p>}
         </section>
       )}
-    </main>
+    </div></main>
   );
 }
 
