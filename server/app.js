@@ -1,17 +1,24 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { fileURLToPath } from 'node:url';
-import { isRoom, roomChannel, roomIds, textLimit } from '../shared/rooms.js';
-import { requireFirebaseUser } from './auth.js';
+import { isRoom, roomChannel, roomIds, rooms, textLimit } from '../shared/rooms.js';
+import { verifyFirebaseToken } from './auth.js';
 import { Message, toMessage } from './message.js';
 
 export function createApp({ verifyToken, authorizeChannel }) {
   const app = express();
-  const authenticate = requireFirebaseUser(verifyToken);
+  const authenticate = verifyFirebaseToken(verifyToken);
 
   app.use('/api', (_request, response, next) => {
     response.set('Cache-Control', 'no-store');
     next();
   });
+
+  app.get('/api/health', (_request, response) => {
+    const connected = mongoose.connection.readyState === 1;
+    response.status(connected ? 200 : 503).json({ status: connected ? 'ok' : 'unavailable' });
+  });
+  app.get('/api/rooms', authenticate, (_request, response) => response.json(rooms));
 
   app.post('/api/pusher/auth', authenticate, express.urlencoded({ extended: false, limit: '2kb' }), (request, response) => {
     const { socket_id, channel_name } = request.body ?? {};

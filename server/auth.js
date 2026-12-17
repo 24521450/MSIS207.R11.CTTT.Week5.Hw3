@@ -3,7 +3,7 @@ const rejectedTokens = new Set([
   'auth/invalid-id-token', 'auth/user-disabled', 'auth/user-not-found',
 ]);
 
-export function requireFirebaseUser(verifyToken) {
+export function verifyFirebaseToken(verifyToken) {
   return async (request, response, next) => {
     const match = request.get('authorization')?.match(/^Bearer ([^\s]+)$/i);
     if (!match) return response.status(401).json({ error: 'Cần đăng nhập.' });

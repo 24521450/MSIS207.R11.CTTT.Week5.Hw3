@@ -1,7 +1,6 @@
 export const rooms = [
-  { id: 'nasa', name: 'NASA' },
-  { id: 'esports-tribunal', name: 'Esports Tribunal' },
-  { id: 'notNasa', name: 'Not NASA' },
+  { id: 'community-appeal', name: 'Community Appeal Hub' },
+  { id: 'hen-ho', name: 'Hẹn Hò Nhưng Không Yêu' },
 ];
 
 export const roomIds = rooms.map(({ id }) => id);

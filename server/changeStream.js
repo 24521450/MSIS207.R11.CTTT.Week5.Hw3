@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { Message, toMessage } from './message.js';
-import { isRoom, messageEvent, roomChannel } from '../shared/rooms.js';
+import { isRoom, messageEvent, roomChannel, roomIds } from '../shared/rooms.js';
 
 export async function watchMessages(publish) {
   await Message.init();
@@ -16,7 +16,7 @@ export async function watchMessages(publish) {
     let backoff = 250;
     while (!controller.signal.aborted) {
       stream = Message.watch(
-        [{ $match: { operationType: 'insert' } }],
+        [{ $match: { operationType: 'insert', 'fullDocument.roomId': { $in: roomIds } } }],
         checkpoint ? { resumeAfter: checkpoint } : { startAtOperationTime: topology.operationTime },
       );
       try {
